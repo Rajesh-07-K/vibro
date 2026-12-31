@@ -1,4 +1,4 @@
-"""SQLAlchemy models. Schemas: registry, ground_truth, governance."""
+"""SQLAlchemy models. Schemas: registry, ground_truth, governance, pipeline."""
 from __future__ import annotations
 
 import enum
@@ -28,7 +28,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
-SCHEMAS = ("registry", "ground_truth", "governance")
+SCHEMAS = ("registry", "ground_truth", "governance", "pipeline")
 
 
 class Base(DeclarativeBase):
@@ -98,6 +98,17 @@ class GrowthStage(enum.StrEnum):
 class EventStatus(enum.StrEnum):
     provisional = "provisional"
     verified = "verified"
+
+
+class EventType(enum.StrEnum):
+    inundation = "inundation"
+    cyclone = "cyclone"
+
+
+class AreaKind(enum.StrEnum):
+    test = "test"      # labelled test geometry; never a genuine field
+    region = "region"
+    field = "field"
 
 
 class ExposureRole(enum.StrEnum):
@@ -296,6 +307,10 @@ class FloodEvent(Base, Timestamped):
     status: Mapped[EventStatus] = mapped_column(_enum(EventStatus), default=EventStatus.provisional)
     summary: Mapped[str] = mapped_column(Text)
     sources: Mapped[list] = mapped_column(JSONB)
+    event_type: Mapped[EventType] = mapped_column(
+        _enum(EventType), default=EventType.inundation, server_default=text("'inundation'"))
+    # Regional context only. Says nothing about whether any one field was exposed.
+    details: Mapped[dict] = mapped_column(JSONB, default=dict, server_default=text("'{}'::jsonb"))
 
 
 class FieldExposure(Base, Timestamped):
@@ -349,3 +364,118 @@ class Correction(Base):
     reason: Mapped[str] = mapped_column(Text)
     corrected_by: Mapped[str] = mapped_column(String(120))
     corrected_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+# --- Phase 2: satellite and weather observations -------------------------------------------------
+
+class Area(Base, Timestamped):
+    """A geometry the pipeline extracts data for. Test areas are kept apart from registry.fields."""
+    __tablename__ = "areas"
+    __table_args__ = (
+        CheckConstraint("(kind = 'field') = (field_id IS NOT NULL)", name="field_link"),
+        CheckConstraint("kind <> 'test' OR left(code, 5) = 'TEST-'", name="test_label"),
+        CheckConstraint("ST_IsValid(boundary)", name="valid_boundary"),
+        Index("ix_areas_boundary", "boundary", postgresql_using="gist"),
+        {"schema": "pipeline"},
+    )
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    code: Mapped[str] = mapped_column(String(48), unique=True)
+    kind: Mapped[AreaKind] = mapped_column(_enum(AreaKind))
+    field_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("registry.fields.id"), unique=True)
+    pilot_region_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("registry.pilot_regions.id"))
+    boundary: Mapped[object] = mapped_column(Geometry("MULTIPOLYGON", srid=4326, spatial_index=False))
+    area_ha: Mapped[float] = mapped_column(Float)
+    terrain: Mapped[dict | None] = mapped_column(JSONB)
+    notes: Mapped[str | None] = mapped_column(Text)
+
+
+class ProcessingConfig(Base):
+    __tablename__ = "processing_configs"
+    __table_args__ = {"schema": "pipeline"}
+    id: Mapped[str] = mapped_column(String(16), primary_key=True)
+    config: Mapped[dict] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class PipelineRun(Base):
+    __tablename__ = "runs"
+    __table_args__ = ({"schema": "pipeline"},)
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    area_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("pipeline.areas.id"), index=True)
+    config_id: Mapped[str] = mapped_column(ForeignKey("pipeline.processing_configs.id"))
+    parameters: Mapped[dict] = mapped_column(JSONB)
+    status: Mapped[str] = mapped_column(String(12), default="running")
+    results: Mapped[dict] = mapped_column(JSONB, default=dict, server_default=text("'{}'::jsonb"))
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class SatelliteObservation(Base):
+    __tablename__ = "satellite_observations"
+    __table_args__ = (
+        UniqueConstraint("area_id", "source", "scene_id", "config_id"),
+        CheckConstraint("valid_pixels BETWEEN 0 AND expected_pixels", name="pixels"),
+        CheckConstraint("ndvi BETWEEN -1 AND 1 AND ndwi BETWEEN -1 AND 1 AND ndmi BETWEEN -1 AND 1 "
+                        "AND lswi BETWEEN -1 AND 1", name="index_range"),
+        Index("ix_satellite_observations_area_time", "area_id", "acquired_at"),
+        {"schema": "pipeline"},
+    )
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    area_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("pipeline.areas.id"))
+    run_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("pipeline.runs.id"), index=True)
+    config_id: Mapped[str] = mapped_column(ForeignKey("pipeline.processing_configs.id"))
+    source: Mapped[str] = mapped_column(String(24))
+    scene_id: Mapped[str] = mapped_column(String(120))
+    acquired_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    platform: Mapped[str | None] = mapped_column(String(24))
+    orbit_pass: Mapped[str | None] = mapped_column(String(12))
+    relative_orbit: Mapped[int | None] = mapped_column(Integer)
+    ndvi: Mapped[float | None] = mapped_column(Float)
+    evi: Mapped[float | None] = mapped_column(Float)
+    ndwi: Mapped[float | None] = mapped_column(Float)
+    ndmi: Mapped[float | None] = mapped_column(Float)
+    lswi: Mapped[float | None] = mapped_column(Float)
+    vv_db: Mapped[float | None] = mapped_column(Float)
+    vh_db: Mapped[float | None] = mapped_column(Float)
+    incidence_angle_deg: Mapped[float | None] = mapped_column(Float)
+    valid_pixels: Mapped[int] = mapped_column(Integer)
+    expected_pixels: Mapped[int] = mapped_column(Integer)
+    valid_fraction: Mapped[float] = mapped_column(Float)
+    usable: Mapped[bool] = mapped_column(Boolean)
+    quality_flags: Mapped[list] = mapped_column(JSONB)
+    details: Mapped[dict] = mapped_column(JSONB)
+
+
+class WeatherObservation(Base):
+    __tablename__ = "weather_observations"
+    __table_args__ = (UniqueConstraint("area_id", "source", "observed_on"), {"schema": "pipeline"})
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    area_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("pipeline.areas.id"))
+    run_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("pipeline.runs.id"), index=True)
+    source: Mapped[str] = mapped_column(String(24))
+    observed_on: Mapped[date] = mapped_column(Date)
+    rainfall_mm: Mapped[float | None] = mapped_column(Float)
+    temp_mean_c: Mapped[float | None] = mapped_column(Float)
+    temp_min_c: Mapped[float | None] = mapped_column(Float)
+    temp_max_c: Mapped[float | None] = mapped_column(Float)
+    solar_mj_m2: Mapped[float | None] = mapped_column(Float)
+    wind_speed_10m_ms: Mapped[float | None] = mapped_column(Float)
+    soil_water_m3m3: Mapped[float | None] = mapped_column(Float)
+    soil_wetness_index: Mapped[float | None] = mapped_column(Float)
+    quality_flags: Mapped[list] = mapped_column(JSONB)
+    details: Mapped[dict] = mapped_column(JSONB)
+
+
+class DatasetVersion(Base):
+    __tablename__ = "dataset_versions"
+    __table_args__ = (UniqueConstraint("name", "sha256"), {"schema": "pipeline"})
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    area_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("pipeline.areas.id"), index=True)
+    config_id: Mapped[str] = mapped_column(ForeignKey("pipeline.processing_configs.id"))
+    name: Mapped[str] = mapped_column(String(160))
+    version: Mapped[int] = mapped_column(Integer)
+    path: Mapped[str] = mapped_column(Text)
+    sha256: Mapped[str] = mapped_column(String(64))
+    row_count: Mapped[int | None] = mapped_column(Integer)
+    details: Mapped[dict] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

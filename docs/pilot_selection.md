@@ -22,7 +22,7 @@ polygon area. The survey lists Chinnathumbur as "Sinnathumbur"; the match is by 
 ## What the evidence supports
 
 See [event_october_2025.md](event_october_2025.md). In short: October 2025 waterlogging is reported for the *district*.
-No report found names any pilot village for October. Karuvelankadai is named in a November 2025 report. **No village is
+No report found names any pilot village for October. Karuvelankadai is named in a [November 2025](event_november_2025.md) report. **No village is
 classified as affected or unaffected.**
 
 ## Where to look for comparison fields

@@ -11,6 +11,129 @@
         "https://aajkiduniya.com/paddy-fields-inundated-as-moderate-to-heavy-rain-lashes-delta-districts/",
         "https://newstodaynet.com/2025/10/22/paddy-crops-under-water-in-delta-areas/"
       ]
+    },
+    {
+      "code": "NGP-2025-11",
+      "name": "November 2025 paddy inundation, Nagapattinam",
+      "period_start": "2025-11-20",
+      "period_end": "2025-11-30",
+      "status": "provisional",
+      "summary": "Samba and thaladi inundation after heavy rain on 23-24 November. The period is a search window, not a measured flood duration. Press reports name Karuvelankadai (with two other places, over 500 acres together, no official attribution); none found names Chinnathumbur or Thiruvaimur.",
+      "sources": [
+        "https://www.dtnext.in/amp/story/news/tamilnadu/rains-push-delta-to-its-knees-854358",
+        "https://www.mangalorean.com/4-districts-of-tn-on-high-alert-as-deep-depression-nears-cyclone-intensity/"
+      ]
+    },
+    {
+      "code": "CYC-2018-GAJA",
+      "name": "Cyclone Gaja (2018)",
+      "period_start": "2018-11-10",
+      "period_end": "2018-11-19",
+      "status": "provisional",
+      "event_type": "cyclone",
+      "summary": "Crossed the coast between Nagapattinam and Vedaranyam between 00:30 and 02:30 IST on 16 November 2018. IMD's bulletin that day called it a severe cyclonic storm; IMD's later report title calls the system very severe at its peak.",
+      "sources": [
+        "https://reliefweb.int/report/india/sub-cyclonic-storm-gaja-over-interior-tamilnadu-time-issue-1340-hours-ist-dated-16-11",
+        "https://rsmcnewdelhi.imd.gov.in/uploads/report/26/26_c04c58_gaja.pdf"
+      ],
+      "details": {
+        "landfall": "2018-11-16, between Nagapattinam and Vedaranyam",
+        "date_check": "IMD bulletin and report, seen as search extracts; the report itself refused automated download",
+        "reported_regions": [
+          "Nagapattinam",
+          "Tiruvarur",
+          "Thanjavur"
+        ],
+        "exposure": "Regional context only. Exposure of any pilot field is undetermined until individually verified."
+      }
+    },
+    {
+      "code": "CYC-2020-NIVAR",
+      "name": "Cyclone Nivar (2020)",
+      "period_start": "2020-11-22",
+      "period_end": "2020-11-27",
+      "status": "provisional",
+      "event_type": "cyclone",
+      "summary": "Crossed near Puducherry between 23:30 IST on 25 November and 02:30 IST on 26 November 2020 as a very severe cyclonic storm. IMD describes the intense rain as falling over north Tamil Nadu and Puducherry; the pilot villages lie well south of the landfall.",
+      "sources": [
+        "https://static.pib.gov.in/WriteReadData/userfiles/Summary%20NIVAR_28112100.pdf"
+      ],
+      "details": {
+        "landfall": "2020-11-25/26, near Puducherry",
+        "date_check": "IMD preliminary report, read in full text",
+        "reported_regions": [
+          "north Tamil Nadu",
+          "Puducherry"
+        ],
+        "imd_rainfall_cm": {
+          "2020-11-26": {
+            "Karaikal": 9,
+            "Mayiladuthurai": 9
+          }
+        },
+        "exposure": "Regional context only. Exposure of any pilot field is undetermined until individually verified."
+      }
+    },
+    {
+      "code": "CYC-2020-BUREVI",
+      "name": "Cyclone Burevi (2020)",
+      "period_start": "2020-11-30",
+      "period_end": "2020-12-05",
+      "status": "provisional",
+      "event_type": "cyclone",
+      "summary": "Crossed Sri Lanka on 2 December 2020 and the Pamban area on 3 December, then stayed almost stationary over the Gulf of Mannar. IMD reports heavy rain at stations in Nagapattinam district. It follows Nivar within days, so the two cannot be separated by date alone.",
+      "sources": [
+        "https://static.pib.gov.in/WriteReadData/userfiles/Summary-BUREVI_12122020.pdf"
+      ],
+      "details": {
+        "landfall": "2020-12-02, Sri Lanka; crossed the Pamban area on 2020-12-03",
+        "date_check": "IMD preliminary report, read in full text",
+        "reported_regions": [
+          "Nagapattinam",
+          "Cuddalore",
+          "Tiruvarur",
+          "Thanjavur",
+          "Ramanathapuram"
+        ],
+        "imd_rainfall_cm": {
+          "2020-12-02": {
+            "Vedaranyam": 20,
+            "Thalaignayer": 15,
+            "Tirupoondi": 15,
+            "Nagapattinam": 14
+          }
+        },
+        "exposure": "Regional context only. Exposure of any pilot field is undetermined until individually verified."
+      }
+    },
+    {
+      "code": "CYC-2025-DITWAH",
+      "name": "Cyclone Ditwah (2025)",
+      "period_start": "2025-11-26",
+      "period_end": "2025-12-03",
+      "status": "provisional",
+      "event_type": "cyclone",
+      "summary": "Crossed Sri Lanka, re-entered the Bay of Bengal on 29 November 2025 and weakened off the north Tamil Nadu coast by 3 December. Sources disagree on any Indian landfall. Its period overlaps NGP-2025-11, whose rain peak (23-24 November) came before the cyclone formed.",
+      "sources": [
+        "https://www.dtnext.in/amp/news/tamilnadu/cyclone-ditwah-highlights-red-alert-for-chennai-tiruvallur-till-10-pm-as-deep-depression-brings-heavy-rain-854926",
+        "https://en.wikipedia.org/wiki/Cyclone_Ditwah"
+      ],
+      "details": {
+        "landfall": "Sri Lanka; no Indian landfall confirmed",
+        "date_check": "press reports quoting IMD, and Wikipedia; no final IMD report found",
+        "reported_regions": [
+          "Nagapattinam",
+          "Thanjavur",
+          "Mayiladuthurai",
+          "Cuddalore"
+        ],
+        "reported_rainfall_cm": {
+          "2025-11-29": {
+            "Kodiyakarai": 25
+          }
+        },
+        "exposure": "Regional context only. Exposure of any pilot field is undetermined until individually verified."
+      }
     }
   ]
 }

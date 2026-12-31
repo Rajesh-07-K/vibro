@@ -22,6 +22,7 @@ from .models import (
     Correction,
     CropSeason,
     EventStatus,
+    EventType,
     Evidence,
     ExposureRole,
     Field,
@@ -148,6 +149,7 @@ def load_event(s: Session, e: dict) -> FloodEvent:
         s.add(row)
     row.name, row.summary, row.sources = e["name"], e["summary"], e["sources"]
     row.status = EventStatus(e["status"])
+    row.event_type, row.details = EventType(e.get("event_type", "inundation")), e.get("details", {})
     row.period_start, row.period_end = date.fromisoformat(e["period_start"]), date.fromisoformat(e["period_end"])
     s.flush()
     return row

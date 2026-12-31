@@ -1,0 +1,113 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       79.82537633740762,
+       10.716248109390076
+      ],
+      [
+       79.82537110809164,
+       10.717604448364856
+      ],
+      [
+       79.8239996126048,
+       10.717599273475914
+      ],
+      [
+       79.8240048480231,
+       10.716242935170959
+      ],
+      [
+       79.82537633740762,
+       10.716248109390076
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "code": "TEST-KVK-01",
+    "pilot_region_code": "TN-NGP-KARUVELANKADAI",
+    "is_genuine_field": false,
+    "notes": "TEST GEOMETRY, not a genuine field. 150 m square chosen by scripts/make_test_areas.py."
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       79.81589698828384,
+       10.68501604172799
+      ],
+      [
+       79.81589173249435,
+       10.686372378763158
+      ],
+      [
+       79.81452038207895,
+       10.686367177157205
+      ],
+      [
+       79.81452564395185,
+       10.685010840797194
+      ],
+      [
+       79.81589698828384,
+       10.68501604172799
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "code": "TEST-CTB-01",
+    "pilot_region_code": "TN-NGP-CHINNATHUMBUR",
+    "is_genuine_field": false,
+    "notes": "TEST GEOMETRY, not a genuine field. 150 m square chosen by scripts/make_test_areas.py."
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       79.74082480016435,
+       10.59927399357028
+      ],
+      [
+       79.74081925708855,
+       10.60063029986821
+      ],
+      [
+       79.73944832836847,
+       10.60062481256236
+      ],
+      [
+       79.73945387747538,
+       10.599268506982161
+      ],
+      [
+       79.74082480016435,
+       10.59927399357028
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "code": "TEST-TVM-01",
+    "pilot_region_code": "TN-NGP-THIRUVAIMUR",
+    "is_genuine_field": false,
+    "notes": "TEST GEOMETRY, not a genuine field. 150 m square chosen by scripts/make_test_areas.py."
+   }
+  }
+ ]
+}

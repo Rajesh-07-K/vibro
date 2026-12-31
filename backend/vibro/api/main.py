@@ -199,7 +199,8 @@ def observations(code: str, s: Db, _: Viewer) -> list[dict]:
 def events(s: Db, _: Viewer) -> list[dict]:
     rows = s.scalars(select(FloodEvent).order_by(FloodEvent.period_start))
     return [{"code": e.code, "name": e.name, "period_start": e.period_start, "period_end": e.period_end,
-             "status": e.status, "summary": e.summary, "sources": e.sources} for e in rows]
+             "status": e.status, "summary": e.summary, "sources": e.sources, "event_type": e.event_type,
+             "details": e.details} for e in rows]
 
 
 @app.post("/observations/{observation_id}/verification", tags=["ground truth"])

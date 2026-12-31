@@ -1,0 +1,8 @@
+{
+  "station": "STATION NAME",
+  "date_column": "Date",
+  "date_format": "%d-%m-%Y",
+  "columns": {"rainfall_mm": "Rainfall"},
+  "missing_values": ["", "-999", "-99.9", "NA"],
+  "day": "24 h to 08:30 IST"
+}

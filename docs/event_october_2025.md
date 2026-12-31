@@ -17,8 +17,9 @@
 - The event is supported at **district** level. Village-level impact in October is **unverified for all three pilots**.
 - Thirukkuvalai, the station for Thiruvaimur's taluk, had the *lowest* reported rain on 20-21 October. Thiruvaimur may
   have been less affected. That is a hypothesis to test, not a finding.
-- Rain and flooding returned in November 2025. Loss seen at harvest cannot be assigned to October alone. **Decide whether
-  November is a second event before Phase 2.** For Karuvelankadai, November has the stronger evidence.
+- Rain and flooding returned in November 2025. Loss seen at harvest cannot be assigned to October alone, so
+  November is recorded separately as [`NGP-2025-11`](event_november_2025.md). For Karuvelankadai, November has the stronger
+  evidence.
 - Transplanted samba stands in water by design, so standing water alone does not show damage.
 
 ## Satellite availability

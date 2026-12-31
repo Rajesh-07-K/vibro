@@ -7,12 +7,14 @@ It contains no satellite processing, model training, counterfactual prediction o
 
 Current state and open items: [docs/phase1_status.md](docs/phase1_status.md)
 
+Phase 2 (satellite and weather pipeline) is implemented; genuine field validation is pending. Status and commands: [docs/phase2_status.md](docs/phase2_status.md)
+
 | Topic | Document |
 |---|---|
 | Install and run | [docs/installation.md](docs/installation.md) |
 | Research review and gaps | [docs/research_review.md](docs/research_review.md) |
 | Pilot villages | [docs/pilot_selection.md](docs/pilot_selection.md) |
-| October 2025 case | [docs/event_october_2025.md](docs/event_october_2025.md) |
+| Flood events | [October 2025](docs/event_october_2025.md), [November 2025](docs/event_november_2025.md) |
 | Datasets | [docs/dataset_plan.md](docs/dataset_plan.md) |
 | Field procedure | [docs/ground_truth_procedure.md](docs/ground_truth_procedure.md) |
 | Data dictionary | [docs/data_dictionary.md](docs/data_dictionary.md) |

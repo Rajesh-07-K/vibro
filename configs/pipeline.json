@@ -1,0 +1,26 @@
+{
+  "satellite": {
+    "version": 1,
+    "sentinel1": {"collection": "COPERNICUS/S1_GRD", "inner_buffer_m": 7.1},
+    "sentinel2": {
+      "collection": "COPERNICUS/S2_SR_HARMONIZED",
+      "cloud_collection": "GOOGLE/CLOUD_SCORE_PLUS/V1/S2_HARMONIZED",
+      "min_clear_score": 0.6,
+      "masked_scl_classes": [0, 1, 3, 8, 9, 10, 11],
+      "inner_buffer_10m": 7.1,
+      "inner_buffer_20m": 14.2
+    },
+    "quality": {"min_valid_fraction": 0.6, "min_valid_pixels_10m": 10, "min_valid_pixels_20m": 4}
+  },
+  "dem": {"collection": "COPERNICUS/DEM/GLO30_2024_1"},
+  "era5_land": {"collection": "ECMWF/ERA5_LAND/DAILY_AGGR"},
+  "nasa_power": {"url": "https://power.larc.nasa.gov/api/temporal/daily/point", "coordinate_step_deg": 0.1},
+  "max_gap_days": {"sentinel1_grd": 13, "sentinel2_sr": 20},
+  "season_windows": {
+    "_comment": "Search windows (MM-DD), deliberately wide. Not planting or harvest dates.",
+    "kuruvai": ["06-01", "10-15"],
+    "samba": ["08-01", "02-28"],
+    "thaladi": ["09-15", "03-15"],
+    "navarai": ["12-15", "05-15"]
+  }
+}
