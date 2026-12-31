@@ -1,0 +1,351 @@
+"""SQLAlchemy models. Schemas: registry, ground_truth, governance."""
+from __future__ import annotations
+
+import enum
+import uuid
+from datetime import date, datetime
+
+from geoalchemy2 import Geometry
+from sqlalchemy import (
+    ARRAY,
+    Boolean,
+    CheckConstraint,
+    Date,
+    DateTime,
+    Enum,
+    Float,
+    ForeignKey,
+    Index,
+    Integer,
+    MetaData,
+    String,
+    Text,
+    UniqueConstraint,
+    Uuid,
+    func,
+    text,
+)
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+
+SCHEMAS = ("registry", "ground_truth", "governance")
+
+
+class Base(DeclarativeBase):
+    metadata = MetaData(
+        naming_convention={
+            "ix": "ix_%(table_name)s_%(column_0_N_name)s",
+            "uq": "uq_%(table_name)s_%(column_0_N_name)s",
+            "ck": "ck_%(table_name)s_%(constraint_name)s",
+            "fk": "fk_%(table_name)s_%(column_0_name)s",
+            "pk": "pk_%(table_name)s",
+        }
+    )
+
+
+class RegionStatus(enum.StrEnum):
+    shortlisted = "shortlisted"
+    provisional = "provisional"  # chosen, pending verification; does not accept fields yet
+    confirmed = "confirmed"
+    rejected = "rejected"
+
+
+class VerificationStatus(enum.StrEnum):
+    unverified = "unverified"
+    needs_review = "needs_review"
+    verified = "verified"
+    rejected = "rejected"
+
+
+class Season(enum.StrEnum):
+    kuruvai = "kuruvai"
+    samba = "samba"
+    thaladi = "thaladi"
+    navarai = "navarai"
+
+
+class Irrigation(enum.StrEnum):
+    canal = "canal"
+    borewell = "borewell"
+    tank = "tank"
+    rainfed = "rainfed"
+    conjunctive = "conjunctive"
+    unknown = "unknown"
+
+
+class FieldCondition(enum.StrEnum):
+    healthy = "healthy"
+    stressed = "stressed"
+    flood_exposed = "flood_exposed"
+    damaged = "damaged"
+    recovering = "recovering"
+    replanted = "replanted"
+
+
+class GrowthStage(enum.StrEnum):
+    nursery = "nursery"
+    transplanting = "transplanting"
+    tillering = "tillering"
+    panicle_initiation = "panicle_initiation"
+    booting = "booting"
+    heading = "heading"
+    flowering = "flowering"
+    grain_filling = "grain_filling"
+    maturity = "maturity"
+    harvested = "harvested"
+
+
+class EventStatus(enum.StrEnum):
+    provisional = "provisional"
+    verified = "verified"
+
+
+class ExposureRole(enum.StrEnum):
+    undetermined = "undetermined"
+    treatment = "treatment"
+    control = "control"
+
+
+class ConsentStatus(enum.StrEnum):
+    granted = "granted"
+    withdrawn = "withdrawn"
+
+
+def _enum(e: type[enum.Enum]) -> Enum:
+    # Stored as VARCHAR + CHECK: easier to extend by migration than native PG enums.
+    return Enum(e, native_enum=False, create_constraint=True, length=32, name=e.__name__.lower(),
+                values_callable=lambda x: [m.value for m in x])
+
+
+def _uuid_pk() -> Mapped[uuid.UUID]:
+    return mapped_column(Uuid, primary_key=True, default=uuid.uuid4, server_default=text("gen_random_uuid()"))
+
+
+class Timestamped:
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
+class DataSource(Base, Timestamped):
+    __tablename__ = "data_sources"
+    __table_args__ = {"schema": "registry"}
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    name: Mapped[str] = mapped_column(String(200), unique=True)
+    source_type: Mapped[str] = mapped_column(String(50))
+    url: Mapped[str | None] = mapped_column(Text)
+    licence: Mapped[str | None] = mapped_column(Text)
+    retrieved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    notes: Mapped[str | None] = mapped_column(Text)
+    is_synthetic: Mapped[bool] = mapped_column(Boolean, server_default=text("false"), default=False)
+
+
+class PilotRegion(Base, Timestamped):
+    __tablename__ = "pilot_regions"
+    __table_args__ = (
+        CheckConstraint("(status = 'confirmed') = (confirmed_at IS NOT NULL)", name="confirmation"),
+        CheckConstraint("ST_IsValid(boundary)", name="valid_boundary"),
+        Index("ix_pilot_regions_boundary", "boundary", postgresql_using="gist"),
+        {"schema": "registry"},
+    )
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    code: Mapped[str] = mapped_column(String(40), unique=True)
+    name: Mapped[str] = mapped_column(String(120))
+    subdistrict: Mapped[str | None] = mapped_column(String(120))
+    district: Mapped[str] = mapped_column(String(120))
+    lgd_village_code: Mapped[str | None] = mapped_column(String(20))
+    status: Mapped[RegionStatus] = mapped_column(_enum(RegionStatus), default=RegionStatus.shortlisted)
+    confirmed_by: Mapped[str | None] = mapped_column(String(120))
+    confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    boundary: Mapped[object] = mapped_column(Geometry("MULTIPOLYGON", srid=4326, spatial_index=False))
+    area_ha: Mapped[float] = mapped_column(Float)
+    data_source_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("registry.data_sources.id"))
+
+
+class Farmer(Base):
+    """Pseudonym only. Names, phone numbers and ID numbers are never stored here."""
+    __tablename__ = "farmers"
+    __table_args__ = {"schema": "governance"}
+    farmer_id: Mapped[str] = mapped_column(String(24), primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class Consent(Base, Timestamped):
+    __tablename__ = "consents"
+    __table_args__ = (
+        CheckConstraint("(status = 'withdrawn') = (withdrawn_on IS NOT NULL)", name="withdrawal"),
+        CheckConstraint("expires_on > granted_on", name="period"),
+        CheckConstraint("cardinality(purposes) > 0", name="purposes"),
+        Index("ix_consents_farmer_id", "farmer_id"),
+        {"schema": "governance"},
+    )
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    farmer_id: Mapped[str] = mapped_column(ForeignKey("governance.farmers.farmer_id"))
+    status: Mapped[ConsentStatus] = mapped_column(_enum(ConsentStatus), default=ConsentStatus.granted)
+    form_version: Mapped[str] = mapped_column(String(20))
+    language: Mapped[str] = mapped_column(String(20))
+    purposes: Mapped[list[str]] = mapped_column(ARRAY(String(50)))
+    granted_on: Mapped[date] = mapped_column(Date)
+    expires_on: Mapped[date] = mapped_column(Date)
+    withdrawn_on: Mapped[date | None] = mapped_column(Date)
+    signed_form_ref: Mapped[str] = mapped_column(String(200))
+    recorded_by: Mapped[str] = mapped_column(String(120))
+
+
+class Field(Base, Timestamped):
+    __tablename__ = "fields"
+    __table_args__ = (
+        CheckConstraint("area_ha > 0", name="area_positive"),
+        CheckConstraint("ST_IsValid(boundary)", name="valid_boundary"),
+        Index("ix_fields_boundary", "boundary", postgresql_using="gist"),
+        Index("ix_fields_centroid", "centroid", postgresql_using="gist"),
+        Index("ix_fields_village_survey", "village", "survey_number"),
+        {"schema": "registry"},
+    )
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    field_code: Mapped[str] = mapped_column(String(40), unique=True)
+    pilot_region_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("registry.pilot_regions.id"), index=True)
+    farmer_id: Mapped[str] = mapped_column(ForeignKey("governance.farmers.farmer_id"), index=True)
+    consent_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("governance.consents.id"), index=True)
+    survey_number: Mapped[str] = mapped_column(String(40))
+    village: Mapped[str] = mapped_column(String(120))
+    district: Mapped[str] = mapped_column(String(120))
+    boundary: Mapped[object] = mapped_column(Geometry("MULTIPOLYGON", srid=4326, spatial_index=False))
+    centroid: Mapped[object] = mapped_column(Geometry("POINT", srid=4326, spatial_index=False))
+    source_crs: Mapped[str] = mapped_column(String(60))
+    area_ha: Mapped[float] = mapped_column(Float)
+    cultivated_area_ha: Mapped[float | None] = mapped_column(Float)
+    irrigation: Mapped[Irrigation] = mapped_column(_enum(Irrigation), default=Irrigation.unknown)
+    verification_status: Mapped[VerificationStatus] = mapped_column(
+        _enum(VerificationStatus), default=VerificationStatus.unverified
+    )
+    quality_flags: Mapped[list] = mapped_column(JSONB, default=list, server_default=text("'[]'::jsonb"))
+    data_source_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("registry.data_sources.id"))
+    is_synthetic: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
+
+
+class CropSeason(Base, Timestamped):
+    __tablename__ = "crop_seasons"
+    __table_args__ = (
+        UniqueConstraint("field_id", "season", "season_year"),
+        CheckConstraint("season_year ~ '^[0-9]{4}-[0-9]{2}$'", name="season_year"),
+        CheckConstraint("harvest_date IS NULL OR planting_date IS NULL OR harvest_date > planting_date", name="dates"),
+        {"schema": "registry"},
+    )
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    field_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("registry.fields.id"))
+    season: Mapped[Season] = mapped_column(_enum(Season))
+    season_year: Mapped[str] = mapped_column(String(7))
+    crop: Mapped[str] = mapped_column(String(40), default="paddy")
+    variety: Mapped[str | None] = mapped_column(String(80))
+    planting_date: Mapped[date | None] = mapped_column(Date)
+    harvest_date: Mapped[date | None] = mapped_column(Date)
+
+
+class Observation(Base, Timestamped):
+    __tablename__ = "observations"
+    __table_args__ = (
+        UniqueConstraint("field_id", "observed_on", "observer_code"),
+        CheckConstraint("flood_depth_min_cm <= flood_depth_max_cm", name="depth_range"),
+        CheckConstraint("flood_duration_min_days <= flood_duration_max_days", name="duration_range"),
+        CheckConstraint("damage_percent BETWEEN 0 AND 100", name="damage_percent"),
+        CheckConstraint("recovery_percent BETWEEN 0 AND 100", name="recovery_percent"),
+        Index("ix_observations_location", "location", postgresql_using="gist"),
+        Index("ix_observations_observed_on", "observed_on"),
+        {"schema": "ground_truth"},
+    )
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    field_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("registry.fields.id"))
+    crop_season_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("registry.crop_seasons.id"), index=True)
+    observed_on: Mapped[date] = mapped_column(Date)
+    observer_code: Mapped[str] = mapped_column(String(40))
+    observer_role: Mapped[str] = mapped_column(String(40))
+    location: Mapped[object] = mapped_column(Geometry("POINT", srid=4326, spatial_index=False))
+    gps_accuracy_m: Mapped[float | None] = mapped_column(Float)
+    condition: Mapped[FieldCondition] = mapped_column(_enum(FieldCondition))
+    growth_stage: Mapped[GrowthStage] = mapped_column(_enum(GrowthStage))
+    plant_height_cm: Mapped[float | None] = mapped_column(Float)
+    flood_depth_min_cm: Mapped[float | None] = mapped_column(Float)
+    flood_depth_max_cm: Mapped[float | None] = mapped_column(Float)
+    flood_duration_min_days: Mapped[float | None] = mapped_column(Float)
+    flood_duration_max_days: Mapped[float | None] = mapped_column(Float)
+    damage_percent: Mapped[float | None] = mapped_column(Float)
+    damage_description: Mapped[str | None] = mapped_column(Text)
+    recovery_percent: Mapped[float | None] = mapped_column(Float)
+    replanting_date: Mapped[date | None] = mapped_column(Date)
+    officer_notes: Mapped[str | None] = mapped_column(Text)
+    harvest_yield_kg_ha: Mapped[float | None] = mapped_column(Float)
+    harvest_moisture_percent: Mapped[float | None] = mapped_column(Float)
+    verification_status: Mapped[VerificationStatus] = mapped_column(
+        _enum(VerificationStatus), default=VerificationStatus.unverified
+    )
+    quality_flags: Mapped[list] = mapped_column(JSONB, default=list, server_default=text("'[]'::jsonb"))
+    data_source_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("registry.data_sources.id"))
+    is_synthetic: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
+
+
+class FloodEvent(Base, Timestamped):
+    __tablename__ = "flood_events"
+    __table_args__ = (CheckConstraint("period_end >= period_start", name="period"), {"schema": "ground_truth"})
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    code: Mapped[str] = mapped_column(String(40), unique=True)
+    name: Mapped[str] = mapped_column(String(200))
+    period_start: Mapped[date] = mapped_column(Date)
+    period_end: Mapped[date] = mapped_column(Date)
+    status: Mapped[EventStatus] = mapped_column(_enum(EventStatus), default=EventStatus.provisional)
+    summary: Mapped[str] = mapped_column(Text)
+    sources: Mapped[list] = mapped_column(JSONB)
+
+
+class FieldExposure(Base, Timestamped):
+    """Role of ONE field in ONE event. There is deliberately no village-level equivalent."""
+    __tablename__ = "field_exposures"
+    __table_args__ = (
+        UniqueConstraint("field_id", "event_id"),
+        CheckConstraint(
+            "role = 'undetermined' OR (observation_id IS NOT NULL AND basis IS NOT NULL AND verified_by IS NOT NULL)",
+            name="role_needs_evidence",
+        ),
+        {"schema": "ground_truth"},
+    )
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    field_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("registry.fields.id"))
+    event_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("ground_truth.flood_events.id"), index=True)
+    role: Mapped[ExposureRole] = mapped_column(_enum(ExposureRole), default=ExposureRole.undetermined)
+    observation_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("ground_truth.observations.id"))
+    basis: Mapped[str | None] = mapped_column(Text)
+    verified_by: Mapped[str | None] = mapped_column(String(120))
+
+
+class Evidence(Base):
+    __tablename__ = "evidence"
+    __table_args__ = (
+        UniqueConstraint("observation_id", "sha256"),
+        {"schema": "ground_truth"},
+    )
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    observation_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("ground_truth.observations.id"))
+    sha256: Mapped[str] = mapped_column(String(64))
+    media_type: Mapped[str] = mapped_column(String(40))
+    size_bytes: Mapped[int] = mapped_column(Integer)
+    captured_at: Mapped[str | None] = mapped_column(String(40))
+    gps: Mapped[object | None] = mapped_column(Geometry("POINT", srid=4326, spatial_index=False))
+    distance_to_field_m: Mapped[float | None] = mapped_column(Float)
+    uploaded_by: Mapped[str] = mapped_column(String(120))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class Correction(Base):
+    """Append-only: a database trigger rejects UPDATE and DELETE."""
+    __tablename__ = "corrections"
+    __table_args__ = (Index("ix_corrections_entity", "entity_type", "entity_id"), {"schema": "governance"})
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    entity_type: Mapped[str] = mapped_column(String(40))
+    entity_id: Mapped[uuid.UUID] = mapped_column(Uuid)
+    attribute: Mapped[str] = mapped_column(String(60))
+    old_value: Mapped[object | None] = mapped_column(JSONB)
+    new_value: Mapped[object | None] = mapped_column(JSONB)
+    reason: Mapped[str] = mapped_column(Text)
+    corrected_by: Mapped[str] = mapped_column(String(120))
+    corrected_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

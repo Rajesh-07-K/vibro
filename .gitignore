@@ -1,0 +1,27 @@
+# secrets and sensitive data: never commit
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials*.json
+secrets/
+evidence/
+# genuine records and bulky data
+data/raw/**
+data/interim/**
+data/processed/**
+data/ground_truth/incoming/**
+!data/**/.gitkeep
+# tooling
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.coverage
+mlruns/
+mlflow.db
+node_modules/
+dist/
+*.log

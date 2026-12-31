@@ -1,0 +1,8 @@
+{
+  "_comment": "Provisional pilots chosen by the project owner on 2026-12-31. A region accepts fields only after final confirmation. Add a village by its LGD code, then run fetch_village_boundaries.py --export.",
+  "regions": [
+    {"code": "TN-NGP-KARUVELANKADAI", "lgd_village_code": "637695", "name": "Karuvelankadai", "status": "provisional"},
+    {"code": "TN-NGP-CHINNATHUMBUR", "lgd_village_code": "637746", "name": "Chinnathumbur", "status": "provisional"},
+    {"code": "TN-NGP-THIRUVAIMUR", "lgd_village_code": "637779", "name": "Thiruvaimur", "status": "provisional"}
+  ]
+}

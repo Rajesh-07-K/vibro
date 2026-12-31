@@ -1,0 +1,22 @@
+[project]
+name = "vibro-ai"
+version = "0.1.0"
+description = "VIBRO AI: paddy flood damage attribution (Phase 1 foundation)"
+requires-python = ">=3.11,<3.14"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["backend", "."]
+addopts = "-m 'not live'"
+markers = [
+  "db: needs the PostGIS test database (VIBRO_TEST_DATABASE_URL)",
+  "earthengine: needs network access and Earth Engine credentials",
+  "live: read-only checks of the real vibro_ai database",
+]
+
+[tool.ruff]
+line-length = 120
+extend-exclude = ["database/migrations/versions"]
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["B008"]

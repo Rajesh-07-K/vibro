@@ -1,0 +1,16 @@
+{
+  "events": [
+    {
+      "code": "NGP-2025-10",
+      "name": "October 2025 paddy inundation, Nagapattinam",
+      "period_start": "2025-10-12",
+      "period_end": "2025-10-31",
+      "status": "provisional",
+      "summary": "District-level waterlogging of harvest-ready kuruvai and newly transplanted samba. The period is a search window, not a measured flood duration. No report found names a pilot village for October 2025.",
+      "sources": [
+        "https://aajkiduniya.com/paddy-fields-inundated-as-moderate-to-heavy-rain-lashes-delta-districts/",
+        "https://newstodaynet.com/2025/10/22/paddy-crops-under-water-in-delta-areas/"
+      ]
+    }
+  ]
+}
