@@ -1,4 +1,4 @@
-"""SQLAlchemy models. Schemas: registry, ground_truth, governance, pipeline."""
+"""SQLAlchemy models. Schemas: registry, ground_truth, governance, pipeline, intelligence."""
 from __future__ import annotations
 
 import enum
@@ -28,7 +28,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
-SCHEMAS = ("registry", "ground_truth", "governance", "pipeline")
+SCHEMAS = ("registry", "ground_truth", "governance", "pipeline", "intelligence")
 
 
 class Base(DeclarativeBase):
@@ -478,4 +478,143 @@ class DatasetVersion(Base):
     sha256: Mapped[str] = mapped_column(String(64))
     row_count: Mapped[int | None] = mapped_column(Integer)
     details: Mapped[dict] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class ModelVersion(Base):
+    """A trained model file with the evaluation it really got. `selected` marks the one used for predictions."""
+    __tablename__ = "model_versions"
+    __table_args__ = (
+        UniqueConstraint("name", "version"),
+        Index("uq_model_versions_selected", "name", unique=True, postgresql_where=text("selected")),
+        {"schema": "intelligence"},
+    )
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    name: Mapped[str] = mapped_column(String(60))
+    version: Mapped[int] = mapped_column(Integer)
+    selected: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
+    path: Mapped[str] = mapped_column(Text)
+    sha256: Mapped[str] = mapped_column(String(64))
+    dataset_sha256: Mapped[str] = mapped_column(String(64))
+    config_id: Mapped[str] = mapped_column(String(16))
+    mlflow_run_id: Mapped[str | None] = mapped_column(String(40))
+    metrics: Mapped[dict] = mapped_column(JSONB)
+    details: Mapped[dict] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class Fingerprint(Base):
+    """State of one field-season using only observations up to `as_of`. Rows are never updated (trigger)."""
+    __tablename__ = "fingerprints"
+    __table_args__ = (
+        UniqueConstraint("area_id", "season", "season_year", "as_of", "version"),
+        CheckConstraint("season_year ~ '^[0-9]{4}-[0-9]{2}$'", name="season_year"),
+        CheckConstraint("crop_class IN ('paddy', 'non_paddy', 'insufficient_evidence')", name="crop_class"),
+        {"schema": "intelligence"},
+    )
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    area_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("pipeline.areas.id"))
+    season: Mapped[Season] = mapped_column(_enum(Season))
+    season_year: Mapped[str] = mapped_column(String(7))
+    as_of: Mapped[date] = mapped_column(Date)
+    version: Mapped[int] = mapped_column(Integer)
+    frozen_for_event_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("ground_truth.flood_events.id"),
+                                                                   index=True)
+    model_version_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("intelligence.model_versions.id"))
+    crop_class: Mapped[str] = mapped_column(String(24))
+    growth_stage: Mapped[str] = mapped_column(String(32))
+    planting_from: Mapped[date | None] = mapped_column(Date)
+    planting_to: Mapped[date | None] = mapped_column(Date)
+    condition: Mapped[str] = mapped_column(String(32))
+    content: Mapped[dict] = mapped_column(JSONB)
+    sha256: Mapped[str] = mapped_column(String(64))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class FloodExposure(Base):
+    """Radar evidence of water in one area during one event. Never a statement about crop damage."""
+    __tablename__ = "flood_exposures"
+    __table_args__ = (
+        UniqueConstraint("area_id", "event_id", "version"),
+        CheckConstraint("duration_min_days <= duration_max_days", name="duration_range"),
+        CheckConstraint("depth_min_cm <= depth_max_cm", name="depth_range"),
+        {"schema": "intelligence"},
+    )
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    area_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("pipeline.areas.id"))
+    event_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("ground_truth.flood_events.id"), index=True)
+    fingerprint_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("intelligence.fingerprints.id"))
+    version: Mapped[int] = mapped_column(Integer)
+    status: Mapped[str] = mapped_column(String(40))
+    confidence: Mapped[str] = mapped_column(String(12))
+    duration_min_days: Mapped[float | None] = mapped_column(Float)
+    duration_max_days: Mapped[float | None] = mapped_column(Float)
+    depth_min_cm: Mapped[float | None] = mapped_column(Float)
+    depth_max_cm: Mapped[float | None] = mapped_column(Float)
+    evidence: Mapped[dict] = mapped_column(JSONB)
+    config_id: Mapped[str] = mapped_column(String(16))
+    sha256: Mapped[str] = mapped_column(String(64))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class CounterfactualRun(Base):
+    """One estimate of what an event did to the canopy indicator. Never damage, yield loss or compensation."""
+    __tablename__ = "counterfactual_runs"
+    __table_args__ = (
+        UniqueConstraint("area_id", "event_id", "version"),
+        CheckConstraint("verdict IN ('cannot_tell', 'no_deficit_beyond_uncertainty', 'experimental_deficit')",
+                        name="verdict"),
+        CheckConstraint("verdict <> 'cannot_tell' OR attributed IS NULL", name="no_number_without_answer"),
+        CheckConstraint("attributed_lower <= attributed AND attributed <= attributed_upper", name="interval"),
+        {"schema": "intelligence"},
+    )
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    area_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("pipeline.areas.id"))
+    event_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("ground_truth.flood_events.id"), index=True)
+    fingerprint_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("intelligence.fingerprints.id"))
+    flood_exposure_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("intelligence.flood_exposures.id"))
+    model_version_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("intelligence.model_versions.id"))
+    version: Mapped[int] = mapped_column(Integer)
+    method: Mapped[str] = mapped_column(String(32))
+    verdict: Mapped[str] = mapped_column(String(32))
+    reasons: Mapped[list] = mapped_column(JSONB)
+    pre_existing: Mapped[float | None] = mapped_column(Float)
+    total_after_event: Mapped[float | None] = mapped_column(Float)
+    attributed: Mapped[float | None] = mapped_column(Float)
+    attributed_lower: Mapped[float | None] = mapped_column(Float)
+    attributed_upper: Mapped[float | None] = mapped_column(Float)
+    unexplained: Mapped[float | None] = mapped_column(Float)
+    recovered_share: Mapped[float | None] = mapped_column(Float)
+    content: Mapped[dict] = mapped_column(JSONB)
+    sha256: Mapped[str] = mapped_column(String(64))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class CounterfactualPoint(Base):
+    """One 12-day period of a run. `period` 0 starts on the first day of the event."""
+    __tablename__ = "counterfactual_points"
+    __table_args__ = {"schema": "intelligence"}
+    run_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("intelligence.counterfactual_runs.id", ondelete="CASCADE"),
+                                              primary_key=True)
+    period: Mapped[int] = mapped_column(Integer, primary_key=True)
+    starts_on: Mapped[date] = mapped_column(Date)
+    observed: Mapped[float | None] = mapped_column(Float)
+    observed_error: Mapped[float | None] = mapped_column(Float)
+    expected: Mapped[float | None] = mapped_column(Float)
+    lower: Mapped[float | None] = mapped_column(Float)
+    upper: Mapped[float | None] = mapped_column(Float)
+    reference: Mapped[float | None] = mapped_column(Float)
+    methods: Mapped[dict] = mapped_column(JSONB)
+
+
+class Experiment(Base):
+    """Measured performance of one engine version. `is_synthetic` marks results that rest on injected deficits."""
+    __tablename__ = "experiments"
+    __table_args__ = (UniqueConstraint("model_version_id", "name"), {"schema": "intelligence"})
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    model_version_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("intelligence.model_versions.id"))
+    name: Mapped[str] = mapped_column(String(60))
+    is_synthetic: Mapped[bool] = mapped_column(Boolean)
+    description: Mapped[str] = mapped_column(Text)
+    metrics: Mapped[dict] = mapped_column(JSONB)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

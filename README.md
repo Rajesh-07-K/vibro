@@ -9,6 +9,10 @@ Current state and open items: [docs/phase1_status.md](docs/phase1_status.md)
 
 Phase 2 (satellite and weather pipeline) is implemented; genuine field validation is pending. Status and commands: [docs/phase2_status.md](docs/phase2_status.md)
 
+Phase 3 (crop fingerprints and flood exposure) is implemented; it is not validated in the delta. Results, limits and commands: [docs/phase3_status.md](docs/phase3_status.md)
+
+Phase 4 (counterfactual growth and experimental deficit attribution) is implemented; it currently answers "Cannot tell". Results, limits and commands: [docs/phase4_status.md](docs/phase4_status.md)
+
 | Topic | Document |
 |---|---|
 | Install and run | [docs/installation.md](docs/installation.md) |

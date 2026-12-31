@@ -1,0 +1,173 @@
+{
+ "config_id": "c20abf71facaaf72",
+ "sha256": {
+  "FAO-WAPOR.zip": "c4df858b0ad2e2d0220e4f14ee23961a18cc463710ae5159e9b808193c12bcf7",
+  "JECAM-CIRAD.zip": "e44b53c1dc3ec7be12043ca7b696dfd1d816d2f9a3a780d27c98a7ba0277d3a5",
+  "WorldCereal_ReferenceData_2023_Asia_Version_20260105.zip": "7ef35c9c0fb7574d96558def575301ee0ad33244ff2f72eeddf5c71ff4330291",
+  "agrifieldnet": "077e7ec5109d573f18c64d4246e81d4826835e83e9380153c12679813afd70d7"
+ },
+ "sets": {
+  "LKA-maha-2021": {
+   "available": {
+    "non_paddy": 344,
+    "paddy": 161
+   },
+   "used": {
+    "non_paddy": 250,
+    "paddy": 160
+   },
+   "blocks": 14,
+   "crops": {
+    "paddy": 160,
+    "lc11_ct2260": 19,
+    "lc11_ct7500": 19,
+    "lc13_ct0": 19,
+    "lc11_ct1200": 19,
+    "lc70_ct0": 19,
+    "lc12_ct4410": 19,
+    "lc12_ct3160": 19,
+    "lc20_ct0": 19,
+    "lc12_ct3190": 17,
+    "lc12_ct3120": 13,
+    "lc12_ct3150": 10
+   },
+   "licence": "CC-BY-4.0",
+   "citation": "FAO WaPOR 2022, field data Sri Lanka 2021; WorldCereal, doi:10.5281/zenodo.7593734"
+  },
+  "LKA-yala-2021": {
+   "available": {
+    "non_paddy": 574,
+    "paddy": 127
+   },
+   "used": {
+    "non_paddy": 250,
+    "paddy": 127
+   },
+   "blocks": 12,
+   "crops": {
+    "paddy": 127,
+    "lc20_ct0": 21,
+    "lc12_ct4410": 21,
+    "lc12_ct3190": 21,
+    "lc12_ct3160": 21,
+    "lc11_ct4370": 21,
+    "lc12_ct3120": 20,
+    "lc11_ct2260": 18,
+    "lc11_ct2220": 15,
+    "lc11_ct6211": 14,
+    "lc11_ct7400": 12,
+    "lc11_ct1200": 10
+   },
+   "licence": "CC-BY-4.0",
+   "citation": "FAO WaPOR 2022, field data Sri Lanka 2021; WorldCereal, doi:10.5281/zenodo.7593734"
+  },
+  "IDN-dry-2023": {
+   "available": {
+    "non_paddy": 242,
+    "paddy": 65
+   },
+   "used": {
+    "non_paddy": 162,
+    "paddy": 56
+   },
+   "blocks": 34,
+   "crops": {
+    "Rice": 56,
+    "Forest": 27,
+    "Mangoes": 21,
+    "Snake skin fruit": 15,
+    "Sugarcane": 15,
+    "Oil palm": 15,
+    "Coffee": 12,
+    "Potatoes": 10,
+    "Corn": 9,
+    "Peanut": 6,
+    "Cassava": 5,
+    "Shallot": 3
+   },
+   "licence": "CC-BY-4.0",
+   "citation": "Degerickx 2023, VITO campaign Indonesia; WorldCereal, doi:10.5281/zenodo.18769612"
+  },
+  "MDG-wet-2018": {
+   "available": {
+    "non_paddy": 834,
+    "paddy": 297
+   },
+   "used": {
+    "non_paddy": 250,
+    "paddy": 101
+   },
+   "blocks": 20,
+   "crops": {
+    "Rice": 101,
+    "Maize": 29,
+    "Soybean": 29,
+    "Fruit crop": 29,
+    "Pine": 29,
+    "Apple tree": 29,
+    "Grasses and other fodder crop": 28,
+    "Cucumber": 18,
+    "Herbaceous savannah": 13,
+    "Carrot": 12,
+    "Potato": 11,
+    "Root, bulb or tuberous vegetable": 10
+   },
+   "licence": "CC-BY-4.0",
+   "citation": "Jolivot et al. 2021, JECAM; WorldCereal, doi:10.5281/zenodo.7593734"
+  },
+  "MDG-wet-2019": {
+   "available": {
+    "non_paddy": 1693,
+    "paddy": 263
+   },
+   "used": {
+    "non_paddy": 250,
+    "paddy": 158
+   },
+   "blocks": 9,
+   "crops": {
+    "Rice": 158,
+    "Pine": 12,
+    "Grasses and other fodder crop": 12,
+    "Fruit crop": 12,
+    "Young fallow": 12,
+    "Savannah with shrubs": 12,
+    "Herbaceous savannah": 12,
+    "Pasture": 12,
+    "Potato": 12,
+    "Soybean": 11,
+    "Savannah with trees": 11,
+    "Cash woody crop": 11
+   },
+   "licence": "CC-BY-4.0",
+   "citation": "Jolivot et al. 2021, JECAM; WorldCereal, doi:10.5281/zenodo.7593734"
+  },
+  "IND-rabi-2022": {
+   "available": {
+    "non_paddy": 5422,
+    "paddy": 129
+   },
+   "used": {
+    "non_paddy": 250,
+    "paddy": 82
+   },
+   "blocks": 141,
+   "crops": {
+    "rice": 82,
+    "wheat": 25,
+    "sugarcane": 24,
+    "fallow": 24,
+    "lentil": 24,
+    "maize": 24,
+    "garlic": 24,
+    "potato": 24,
+    "mustard": 24,
+    "gram": 24,
+    "green pea": 13,
+    "berseem": 10
+   },
+   "licence": "CC-BY-4.0",
+   "citation": "Radiant Earth Foundation & IDinsight 2022, doi:10.34911/rdnt.wu92p1"
+  }
+ }
+}

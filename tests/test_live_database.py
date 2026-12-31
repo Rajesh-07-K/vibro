@@ -26,7 +26,7 @@ def conn():
 def test_identity_and_migration(conn):
     st = database_status(conn.engine)
     assert st["database"] == "vibro_ai" and st["postgis"].startswith("3.")
-    assert conn.scalar(text("select version_num from alembic_version")) == "0003"
+    assert conn.scalar(text("select version_num from alembic_version")) == "0005"
 
 
 def test_role_is_restricted(conn):
@@ -61,6 +61,38 @@ def test_stored_observations_are_plausible_and_traceable(conn):
         "soil water": "weather_observations where soil_water_m3m3 not between 0 and 1",
     }
     got = {k: conn.scalar(text(f"select count(*) from pipeline.{v}")) for k, v in bad.items()}
+    assert not any(got.values()), got
+
+
+def test_intelligence_results_are_consistent_and_modest(conn):
+    assert conn.scalar(text("select count(*) from intelligence.model_versions "
+                            "where selected and name = 'paddy_classifier'")) == 1
+    bad = {
+        "fingerprint sees its event": "fingerprints f join ground_truth.flood_events e on e.id = f.frozen_for_event_id "
+                                      "where f.as_of >= e.period_start",
+        "observation after as_of": "fingerprints f, jsonb_array_elements((f.content->'curve'->'optical')::jsonb "
+                                   "|| (f.content->'curve'->'radar')::jsonb) x where (x->>'date')::date > f.as_of",
+        "duration order": "flood_exposures where duration_max_days < duration_min_days",
+        "depth order": "flood_exposures where depth_max_cm < depth_min_cm",
+        "high confidence without calibration": "flood_exposures where confidence = 'high'",
+    }
+    got = {k: conn.scalar(text(f"select count(*) from intelligence.{v}")) for k, v in bad.items()}
+    assert not any(got.values()), got
+
+
+def test_counterfactual_results_are_consistent_and_modest(conn):
+    assert conn.scalar(text("select count(*) from intelligence.model_versions "
+                            "where selected and name = 'counterfactual_engine'")) == 1
+    runs = "counterfactual_runs r join intelligence.model_versions m on m.id = r.model_version_id where "
+    bad = {
+        "answer although the placebo test failed": runs + "r.verdict <> 'cannot_tell' "
+                                                          "and not (m.metrics->>'placebo_passed')::boolean",
+        "cannot tell without a reason": "counterfactual_runs where verdict = 'cannot_tell' and reasons = '[]'",
+        "interval order": "counterfactual_points where lower > upper",
+        "injected deficits not marked synthetic": "experiments where name like 'hidden%' and not is_synthetic",
+        "simulation used": "counterfactual_runs where content->'simulation'->>'status' <> 'blocked'",
+    }
+    got = {k: conn.scalar(text(f"select count(*) from intelligence.{v}")) for k, v in bad.items()}
     assert not any(got.values()), got
 
 

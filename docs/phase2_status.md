@@ -5,7 +5,7 @@
 | Phase 2 implementation | **Complete** |
 | Genuine field validation | **Pending**: no genuine field boundaries exist yet |
 | Detailed review, optional integrations, further optimization | Deferred to the final review |
-| Phase 3 | Not started |
+| Phase 3 | See [phase3_status.md](phase3_status.md) |
 
 The pipeline has run on genuine satellite and weather data, for labelled test geometries only. Nothing here identifies floods or crop damage.
 

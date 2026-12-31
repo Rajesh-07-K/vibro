@@ -19,7 +19,21 @@ from .. import groundtruth as gt
 from .. import registry as reg
 from ..config import get_settings
 from ..db import database_status, get_engine, get_session
-from ..models import CropSeason, FloodEvent, Observation, PilotRegion, VerificationStatus
+from ..models import (
+    Area,
+    AreaKind,
+    CounterfactualPoint,
+    CounterfactualRun,
+    CropSeason,
+    Experiment,
+    Fingerprint,
+    FloodEvent,
+    FloodExposure,
+    ModelVersion,
+    Observation,
+    PilotRegion,
+    VerificationStatus,
+)
 from ..schemas import (
     ConsentIn,
     ConsentOut,
@@ -46,7 +60,8 @@ Viewer = Annotated[Caller, Depends(require("viewer"))]
 Editor = Annotated[Caller, Depends(require("editor"))]
 Admin = Annotated[Caller, Depends(require("admin"))]
 
-app = FastAPI(title="VIBRO AI", version="0.1.0", description="Phase 1: field registry and ground truth")
+app = FastAPI(title="VIBRO AI", version="0.1.0",
+              description="Field registry, ground truth, crop fingerprints and flood exposure")
 app.add_middleware(CORSMiddleware, allow_origins=get_settings().cors_origins, allow_methods=["*"],
                    allow_headers=["X-API-Key", "Content-Type"])
 
@@ -230,3 +245,101 @@ def evidence(evidence_id: uuid.UUID, s: Db, _: Editor) -> Response:
     row, data = gt.load_evidence(s, evidence_id)
     return Response(data, media_type=row.media_type,
                     headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"})
+
+
+# --- crop fingerprints and flood exposure (read only; scripts/intelligence.py creates them) ---
+
+def _area(s: Session, code: str) -> Area:
+    row = s.scalar(select(Area).where(Area.code == code))
+    if row is None:
+        raise reg.NotFound(f"area {code} not found")
+    if row.kind is AreaKind.field:
+        reg.get_field(s, code)  # withdrawn consent also hides derived results
+    return row
+
+
+def _fingerprint(code: str, f: Fingerprint, full: bool = False) -> dict:
+    out = {"id": f.id, "area_code": code, "season": f.season, "season_year": f.season_year, "as_of": f.as_of,
+           "version": f.version, "frozen": f.frozen_for_event_id is not None, "crop_class": f.crop_class,
+           "growth_stage": f.growth_stage, "planting_from": f.planting_from, "planting_to": f.planting_to,
+           "condition": f.condition, "quality_flags": f.content["quality"]["flags"], "sha256": f.sha256}
+    return out | ({"content": f.content} if full else {})
+
+
+@app.get("/areas/{code}/fingerprints", tags=["intelligence"])
+def fingerprints(code: str, s: Db, _: Viewer) -> list[dict]:
+    a = _area(s, code)
+    rows = s.scalars(select(Fingerprint).where(Fingerprint.area_id == a.id)
+                     .order_by(Fingerprint.as_of.desc(), Fingerprint.version.desc()))
+    return [_fingerprint(code, f) for f in rows]
+
+
+@app.get("/fingerprints/{fingerprint_id}", tags=["intelligence"])
+def fingerprint(fingerprint_id: uuid.UUID, s: Db, _: Viewer) -> dict:
+    f = s.get(Fingerprint, fingerprint_id)
+    if f is None:
+        raise reg.NotFound("fingerprint not found")
+    code = s.get(Area, f.area_id).code
+    _area(s, code)
+    return _fingerprint(code, f, full=True)
+
+
+@app.get("/areas/{code}/flood-exposure", tags=["intelligence"])
+def flood_exposure(code: str, s: Db, _: Viewer, event: str | None = None) -> list[dict]:
+    """Radar evidence of water, not of damage. Newest version first."""
+    a = _area(s, code)
+    q = select(FloodExposure, FloodEvent.code).join(FloodEvent, FloodEvent.id == FloodExposure.event_id).where(
+        FloodExposure.area_id == a.id).order_by(FloodEvent.period_start.desc(), FloodExposure.version.desc())
+    return [{"area_code": code, "event_code": e, "version": x.version, "status": x.status, "confidence": x.confidence,
+             "duration_days": [x.duration_min_days, x.duration_max_days], "depth_cm": [x.depth_min_cm, x.depth_max_cm],
+             "fingerprint_id": x.fingerprint_id, "evidence": x.evidence}
+            for x, e in s.execute(q.where(FloodEvent.code == event) if event else q)]
+
+
+@app.get("/models", tags=["intelligence"])
+def models(s: Db, _: Viewer) -> list[dict]:
+    rows = s.scalars(select(ModelVersion).order_by(ModelVersion.name, ModelVersion.version.desc()))
+    return [{"name": m.name, "version": m.version, "selected": m.selected, "kind": m.details["run_name"],
+             "limits": m.details.get("limits"), "training": m.details.get("training"), "metrics": m.metrics,
+             "dataset_sha256": m.dataset_sha256, "sha256": m.sha256, "created_at": m.created_at} for m in rows]
+
+
+def _run(code: str, event: str, r: CounterfactualRun) -> dict:
+    return {"id": r.id, "area_code": code, "event_code": event, "version": r.version, "method": r.method,
+            "verdict": r.verdict, "answer": r.content["decision"]["answer"], "reasons": r.reasons,
+            "recommendation": r.content["decision"]["recommendation"], "pre_existing_deficit": r.pre_existing,
+            "total_deficit_after_event": r.total_after_event, "attributed_deficit": r.attributed,
+            "attributed_interval_90": [r.attributed_lower, r.attributed_upper], "unexplained_deficit": r.unexplained,
+            "recovered_share": r.recovered_share, "note": r.content["decision"]["note"], "created_at": r.created_at}
+
+
+@app.get("/areas/{code}/counterfactuals", tags=["counterfactual"])
+def counterfactuals(code: str, s: Db, _: Viewer, event: str | None = None) -> list[dict]:
+    """Experimental vegetation deficits, newest version first. Not damage, yield loss or compensation."""
+    a = _area(s, code)
+    q = select(CounterfactualRun, FloodEvent.code).join(FloodEvent, FloodEvent.id == CounterfactualRun.event_id).where(
+        CounterfactualRun.area_id == a.id).order_by(FloodEvent.period_start.desc(), CounterfactualRun.version.desc())
+    return [_run(code, e, r) for r, e in s.execute(q.where(FloodEvent.code == event) if event else q)]
+
+
+@app.get("/counterfactuals/{run_id}", tags=["counterfactual"])
+def counterfactual(run_id: uuid.UUID, s: Db, _: Viewer) -> dict:
+    """One run with its curves: observed, expected without the event, 90% interval, and every method."""
+    r = s.get(CounterfactualRun, run_id)
+    if r is None:
+        raise reg.NotFound("counterfactual run not found")
+    code = s.get(Area, r.area_id).code
+    _area(s, code)
+    p = CounterfactualPoint
+    points = s.scalars(select(p).where(p.run_id == r.id).order_by(p.period))
+    cols = ("period", "starts_on", "observed", "observed_error", "expected", "lower", "upper", "reference", "methods")
+    return _run(code, s.get(FloodEvent, r.event_id).code, r) | {
+        "content": r.content, "curve": [{c: getattr(x, c) for c in cols} for x in points]}
+
+
+@app.get("/experiments", tags=["counterfactual"])
+def experiments(s: Db, _: Viewer) -> list[dict]:
+    q = select(Experiment, ModelVersion).join(ModelVersion, ModelVersion.id == Experiment.model_version_id).order_by(
+        ModelVersion.version.desc(), Experiment.name)
+    return [{"engine_version": m.version, "engine_selected": m.selected, "name": x.name, "is_synthetic": x.is_synthetic,
+             "description": x.description, "metrics": x.metrics} for x, m in s.execute(q)]

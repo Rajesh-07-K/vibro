@@ -1,0 +1,172 @@
+{
+ "version": 1,
+ "panel": {
+  "_comment": "Experimental 150 m cropland squares in the delta, drawn at random. Not genuine fields and not confirmed paddy.",
+  "seed": 11,
+  "per_zone": 30,
+  "half_width_deg": 0.08,
+  "size_m": 150,
+  "min_spacing_m": 450,
+  "candidates": 400,
+  "season": "samba",
+  "season_years": [
+   "2018-19",
+   "2019-20",
+   "2020-21",
+   "2021-22",
+   "2022-23",
+   "2023-24",
+   "2024-25",
+   "2025-26"
+  ],
+  "zones": {
+   "nagapattinam": [
+    79.78,
+    10.68
+   ],
+   "thiruvarur": [
+    79.62,
+    10.8
+   ],
+   "mannargudi": [
+    79.45,
+    10.66
+   ],
+   "thanjavur": [
+    79.17,
+    10.8
+   ],
+   "kumbakonam": [
+    79.38,
+    10.97
+   ],
+   "mayiladuthurai": [
+    79.66,
+    11.1
+   ],
+   "thiruthuraipoondi": [
+    79.62,
+    10.5
+   ],
+   "orathanadu": [
+    79.28,
+    10.56
+   ]
+  }
+ },
+ "indicator": {
+  "_comment": "Canopy condition 0-1 from NDVI and EVI (fixed scales, bare soil to closed canopy). LSWI is left out: wet soil raises it. Radar fills in where optical is missing, through a relation fitted on genuine paired observations, with its own error.",
+  "ndvi": [
+   0.15,
+   0.85
+  ],
+  "evi": [
+   0.08,
+   0.6
+  ],
+  "optical_sigma": 0.05,
+  "pair_days": 3,
+  "bin_days": 12,
+  "pre_bins": 7,
+  "post_bins": 6,
+  "ridge": 1.0
+ },
+ "matching": {
+  "_comment": "Crop variety and irrigation are compared only where recorded; neither exists for the experimental squares.",
+  "max_planting_difference_days": 15,
+  "max_elevation_difference_m": 10,
+  "max_rain_difference_mm": 200,
+  "min_pre_bins": 4,
+  "dtw_band_bins": 1,
+  "max_dtw": 0.12,
+  "neighbours": 10,
+  "min_controls": 5,
+  "plain_ridge": 0.001,
+  "matched_ridge": 0.05,
+  "min_past_seasons": 2
+ },
+ "prediction": {
+  "_comment": "The gap between the field and its comparison just before the event is carried forward, shrinking by anchor_decay per 12 days. Tuned on the tuning split only.",
+  "anchor_decay": 0.85,
+  "backtest_origins": [
+   -3,
+   -2
+  ]
+ },
+ "experiments": {
+  "_comment": "Tuning and testing share neither zone nor season.",
+  "event_month_days": [
+   "11-15",
+   "12-10",
+   "01-05"
+  ],
+  "event_length_days": 10,
+  "tune_zones": [
+   "thanjavur",
+   "kumbakonam",
+   "mannargudi",
+   "orathanadu"
+  ],
+  "test_zones": [
+   "nagapattinam",
+   "thiruvarur",
+   "mayiladuthurai",
+   "thiruthuraipoondi"
+  ],
+  "tune_seasons": [
+   "2020-21",
+   "2021-22",
+   "2022-23"
+  ],
+  "test_seasons": [
+   "2023-24",
+   "2024-25",
+   "2025-26"
+  ],
+  "injected_deficits": [
+   0.05,
+   0.1,
+   0.2,
+   0.3
+  ],
+  "pre_existing_stress": 0.1,
+  "seed": 5,
+  "target_false_attribution": 0.1
+ },
+ "interval": {
+  "level": 0.9,
+  "summary_bins": [
+   0,
+   1,
+   2
+  ],
+  "min_summary_bins": 2
+ },
+ "attribution": {
+  "_comment": "Which Phase 3 exposure results may support attribution. Every other result means Cannot tell when a deficit is seen.",
+  "supporting": [
+   "possible_harmful_submergence",
+   "possible_standing_water_under_canopy",
+   "partial_water_signal"
+  ],
+  "ambiguous": [
+   "water_signal_crop_stage_unclear",
+   "water_signal_without_rain_support",
+   "possible_flood_during_establishment"
+  ],
+  "max_backtest_rmse": 0.15,
+  "max_interval_width": 0.5,
+  "min_optical_after": 1,
+  "min_optical_before": 2,
+  "min_placebo_cases": 30,
+  "max_days_from_tested_date": 20
+ },
+ "simulation": {
+  "_comment": "Off until parameters calibrated and validated on local paddy exist. Never fill these with guesses.",
+  "enabled": false,
+  "model": "Wofost72_WLP_FD",
+  "parameter_file": null,
+  "validation_reference": null,
+  "lai_to_indicator": null
+ }
+}

@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "labels": {
+    "_comment": "Field-surveyed labels only. window = first day of the 165-day observation window for that season.",
+    "min_area_ha": 0.1, "max_area_ha": 10, "min_pixels": 12, "max_per_class": 250, "seed": 7,
+    "sets": {
+      "LKA-maha-2021": {"file": "FAO-WAPOR.zip", "layer": "2021_LKA_WAPOR-1_POLY_111", "country": "LKA", "window": "2020-10-01"},
+      "LKA-yala-2021": {"file": "FAO-WAPOR.zip", "layer": "2021_LKA_WAPOR-2_POLY_111", "country": "LKA", "window": "2021-04-01"},
+      "IDN-dry-2023": {"file": "WorldCereal_ReferenceData_2023_Asia_Version_20260105.zip", "layer": "2023_IDN_vito-campaign_POLY_110", "country": "IDN", "window": "2023-06-01"},
+      "MDG-wet-2018": {"file": "JECAM-CIRAD.zip", "layer": "2018_MG_JECAM_CIRAD_POLY_111", "country": "MDG", "window": "2017-11-01"},
+      "MDG-wet-2019": {"file": "JECAM-CIRAD.zip", "layer": "2019_MG_JECAM_CIRAD_POLY_111", "country": "MDG", "window": "2018-11-01"},
+      "IND-rabi-2022": {"file": "agrifieldnet", "country": "IND", "window": "2021-11-01"}
+    }
+  },
+  "features": {"window_days": 165, "cutoff_days": [60, 90, 120, 165], "min_s1": 5, "min_s2": 3, "max_optical_gap_days": 80,
+               "season_start": {"kuruvai": "06-01", "samba": "09-01", "thaladi": "10-01", "navarai": "12-15"}},
+  "crop_model": {
+    "_comment": "Indian rice labels are left out: those fields are ripe or harvested when the rabi window opens, so the label describes the previous season.",
+    "exclude": {"IND-rabi-2022": ["paddy"]}, "block_deg": 0.1, "target_precision": 0.85, "seed": 7},
+  "stages": {
+    "_comment": "Days after transplanting (DAT): generic ranges for transplanted rice, not calibrated for any variety. Heights in cm are assumptions, used only to turn a submergence signal into a depth range.",
+    "season_length_days": [75, 130],
+    "dat": {"establishment": [0, 15], "vegetative": [15, 55], "reproductive": [55, 85], "grain_filling": [85, 110], "maturity": [110, 130]},
+    "height_cm": {"establishment": [15, 35], "vegetative": [30, 75], "reproductive": [65, 110], "grain_filling": [80, 120], "maturity": [80, 120]}
+  },
+  "stress": {"window_days": 10, "min_reference": 3, "z_watch": 1.5, "z_anomaly": 2.5, "min_spread": {"ndvi": 0.05, "evi": 0.05, "lswi": 0.05, "vh_db": 1.0}},
+  "flood": {
+    "_comment": "Rule thresholds from general C-band behaviour; not calibrated on flooded paddy in the delta.",
+    "baseline_days": 60, "min_baseline_scenes": 3, "after_days": 12, "dry_pass_search_days": 30,
+    "water_vv_db": -15.0, "water_vh_db": -21.0, "drop_db": 3.0, "double_bounce_vv_db": 3.0,
+    "heavy_rain_3d_mm": 100, "rain_lag_days": 5, "permanent_water_occurrence": 50, "seasonal_water_occurrence": 10,
+    "min_exposed_fraction": 0.3
+  }
+}
